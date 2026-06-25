@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Control Remoto</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: #0f0f0f;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    gap: 0;
+    padding: 24px;
+  }
+
+  .title {
+    color: #555;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    font-weight: 500;
+  }
+
+  .buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .btn {
+    width: 100%;
+    aspect-ratio: 1.8 / 1;
+    border: none;
+    border-radius: 20px;
+    font-size: 52px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.08s, filter 0.08s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -2px;
+  }
+
+  .btn:active {
+    transform: scale(0.94);
+    filter: brightness(0.8);
+  }
+
+  .btn-1 { background: #1a1a2e; color: #6c8fff; border: 2px solid #2a2a4a; }
+  .btn-2 { background: #1a2a1a; color: #6fff8c; border: 2px solid #2a4a2a; }
+  .btn-3 { background: #2a1a1a; color: #ff8c6c; border: 2px solid #4a2a2a; }
+
+  .btn .ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple 0.4s linear;
+    pointer-events: none;
+  }
+
+  .btn-1 .ripple { background: rgba(108, 143, 255, 0.3); }
+  .btn-2 .ripple { background: rgba(111, 255, 140, 0.3); }
+  .btn-3 .ripple { background: rgba(255, 140, 108, 0.3); }
+
+  @keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+  }
+
+  .status {
+    margin-top: 36px;
+    font-size: 12px;
+    color: #444;
+    text-align: center;
+    min-height: 18px;
+    transition: color 0.3s;
+  }
+  .status.ok { color: #6fff8c; }
+  .status.err { color: #ff6c6c; }
+
+  .config {
+    margin-top: 32px;
+    background: #181818;
+    border-radius: 14px;
+    padding: 16px 20px;
+    width: 100%;
+    max-width: 260px;
+    border: 1px solid #222;
+  }
+
+  .config label {
+    display: block;
+    font-size: 10px;
+    color: #555;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .config input {
+    width: 100%;
+    background: #0f0f0f;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    color: #ccc;
+    font-size: 15px;
+    padding: 9px 12px;
+    outline: none;
+    font-family: 'SF Mono', 'Courier New', monospace;
+  }
+
+  .config input:focus { border-color: #444; }
+
+  .save-btn {
+    margin-top: 10px;
+    width: 100%;
+    background: #222;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #888;
+    font-size: 12px;
+    padding: 8px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .save-btn:active { background: #2a2a2a; }
+</style>
+</head>
+<body>
+
+<div class="title">Control Remoto</div>
+
+<div class="buttons">
+  <button class="btn btn-1" onclick="sendKey('1', this)">1</button>
+  <button class="btn btn-2" onclick="sendKey('2', this)">2</button>
+  <button class="btn btn-3" onclick="sendKey('3', this)">3</button>
+</div>
+
+<div class="status" id="status"></div>
+
+<div class="config">
+  <label>IP de tu laptop</label>
+  <input type="text" id="ip" placeholder="192.168.1.100" inputmode="decimal">
+  <button class="save-btn" onclick="saveIP()">Guardar IP</button>
+</div>
+
+<script>
+  // Cargar IP guardada
+  const savedIP = localStorage.getItem('ur_ip') || '';
+  if (savedIP) document.getElementById('ip').value = savedIP;
+
+  function saveIP() {
+    const ip = document.getElementById('ip').value.trim();
+    localStorage.setItem('ur_ip', ip);
+    showStatus('IP guardada', 'ok');
+  }
+
+  function getIP() {
+    return document.getElementById('ip').value.trim() || localStorage.getItem('ur_ip') || '';
+  }
+
+  function showStatus(msg, type) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status ' + (type || '');
+    setTimeout(() => { el.textContent = ''; el.className = 'status'; }, 1800);
+  }
+
+  function rippleEffect(btn, e) {
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = (e.clientX || rect.left + rect.width/2) - rect.left - size/2;
+    const y = (e.clientY || rect.top + rect.height/2) - rect.top - size/2;
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px`;
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 450);
+  }
+
+  async function sendKey(key, btn) {
+    rippleEffect(btn, event);
+
+    const ip = getIP();
+    if (!ip) {
+      showStatus('Ingresa la IP primero', 'err');
+      return;
+    }
+
+    // Unified Remote HTTP API
+    // Puerto por defecto: 9510
+    const url = `http://${ip}:9510/remotes/keyboard/key`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key }),
+        signal: AbortSignal.timeout(3000)
+      });
+
+      if (res.ok) {
+        showStatus(`Tecla ${key} enviada`, 'ok');
+      } else {
+        // Intentar endpoint alternativo
+        await sendKeyFallback(ip, key);
+      }
+    } catch (e) {
+      // Intentar endpoint alternativo
+      try {
+        await sendKeyFallback(ip, key);
+      } catch (e2) {
+        showStatus('Sin conexión con laptop', 'err');
+      }
+    }
+  }
+
+  async function sendKeyFallback(ip, key) {
+    // Endpoint alternativo de Unified Remote
+    const url = `http://${ip}:9510/api/remotes/keyboard`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'key', extras: { key: key } }),
+      signal: AbortSignal.timeout(3000)
+    });
+    if (res.ok) {
+      showStatus(`Tecla ${key} enviada`, 'ok');
+    } else {
+      showStatus('Error al enviar', 'err');
+    }
+  }
+</script>
+</body>
+</html>
